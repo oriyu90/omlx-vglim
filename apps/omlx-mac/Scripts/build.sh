@@ -572,11 +572,11 @@ log "Using donor: $DONOR_SOURCE"
 [ -d "$DONOR_LAYERS/framework-mlx-base" ] || die "Donor missing framework-mlx-base at $DONOR_LAYERS"
 
 log "Copying cpython-3.11 from donor…"
-ditto "$DONOR_LAYERS/cpython-3.11" "$PYTHON_DIR/cpython-3.11"
+rsync -a --exclude='__pycache__' --exclude='*.pyc' "$DONOR_LAYERS/cpython-3.11/" "$PYTHON_DIR/cpython-3.11/"
 ok "  + cpython-3.11"
 
 log "Copying framework-mlx-base from donor (~1 GB)…"
-ditto "$DONOR_LAYERS/framework-mlx-base" "$PYTHON_DIR/framework-mlx-base"
+rsync -a --exclude='__pycache__' --exclude='*.pyc' "$DONOR_LAYERS/framework-mlx-base/" "$PYTHON_DIR/framework-mlx-base/"
 ok "  + framework-mlx-base"
 
 if [ -d "$DONOR_LAYERS/__venvstacks__" ]; then
@@ -757,6 +757,10 @@ if [ -d "$ICON_BUNDLE" ] && [ -d "$XCASSETS_DIR" ]; then
     rm -rf "$ICON_TMP"
 fi
 
+# Install upstream notices and make bundled Python metadata relocatable.
+install -m 644 "$REPO_ROOT/LICENSE" "$RESOURCES_DIR/LICENSE-oMLX.txt"
+"$PYTHON_BIN" "$PACKAGING_DIR/vglim_bundle_provenance.py" "$STAGED_APP"
+
 # --- Re-sign ad-hoc -------------------------------------------------------
 #
 # Even with CODE_SIGNING_ALLOWED=NO during xcodebuild, the staged bundle must
@@ -777,9 +781,6 @@ fi
 
 log "Ad-hoc resigning app bundle…"
 codesign --force --sign - "$STAGED_APP"
-
-# Drop quarantine attributes so the bundle launches from anywhere.
-xattr -dr com.apple.quarantine "$STAGED_APP" 2>/dev/null || true
 
 # --- Done ----------------------------------------------------------------
 
