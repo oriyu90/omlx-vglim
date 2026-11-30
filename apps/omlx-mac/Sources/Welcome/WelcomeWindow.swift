@@ -231,7 +231,7 @@ final class WelcomeViewModel: ObservableObject {
                                defaultValue: "Choose a parent folder. An .omlx directory will be created inside it.",
                                comment: "NSOpenPanel message when picking the Base Directory in Welcome wizard")
         if panel.runModal() == .OK, let url = panel.url {
-            basePath = url.appendingPathComponent(".omlx", isDirectory: true).path
+            basePath = url.appendingPathComponent(".omlx-vglim", isDirectory: true).path
         }
     }
 

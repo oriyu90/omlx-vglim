@@ -83,7 +83,7 @@ struct AppConfig: Sendable, Equatable, Codable {
         let modelDir = defaultModelDir(forBasePath: base)
         return AppConfig(
             bindAddress: "127.0.0.1",
-            port: 8000,
+            port: 11384,
             autoStartOnLaunch: true,
             apiKey: nil,
             basePath: base,
@@ -181,7 +181,7 @@ struct AppConfig: Sendable, Equatable, Codable {
     /// `~/.omlx` default.
     static func currentBasePath() -> String {
         let env = ProcessInfo.processInfo.environment
-        if let custom = env["OMLX_BASE_PATH"], !custom.isEmpty {
+        if let custom = env["OMLX_VGLIM_BASE_PATH"], !custom.isEmpty {
             return normalize(path: custom)
         }
         if let stored = readBootstrapBasePath() {
@@ -252,7 +252,7 @@ struct AppConfig: Sendable, Equatable, Codable {
 
     static func defaultBasePath() -> String {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        return home.appendingPathComponent(".omlx", isDirectory: true).path
+        return home.appendingPathComponent(".omlx-vglim", isDirectory: true).path
     }
 
     static func settingsURL(basePath: String) -> URL {
@@ -271,7 +271,7 @@ struct AppConfig: Sendable, Equatable, Codable {
         let base = FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask
         ).first ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("oMLX", isDirectory: true)
+        let dir = base.appendingPathComponent("oMLX VGLIM", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -312,9 +312,9 @@ struct AppConfig: Sendable, Equatable, Codable {
         // Env overrides for non-path fields. basePath is already env-driven
         // via currentBasePath().
         let env = ProcessInfo.processInfo.environment
-        if let h = env["OMLX_HOST"], !h.isEmpty { c.bindAddress = h }
-        if let pStr = env["OMLX_PORT"], let p = Int(pStr) { c.port = p }
-        if let k = env["OMLX_API_KEY"], !k.isEmpty { c.apiKey = k }
+        if let h = env["OMLX_VGLIM_HOST"], !h.isEmpty { c.bindAddress = h }
+        if let pStr = env["OMLX_VGLIM_PORT"], let p = Int(pStr) { c.port = p }
+        if let k = env["OMLX_VGLIM_API_KEY"], !k.isEmpty { c.apiKey = k }
         return c
     }
 

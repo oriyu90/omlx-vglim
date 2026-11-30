@@ -273,6 +273,49 @@ def _build_sdist_wheel(pkg_name: str) -> bool:
     return result.returncode == 0
 
 
+def _redirect_embeddings_vlm_requirement(wheel: Path) -> None:
+    """Patch only the embedded mlx-embeddings wheel's dependency and RECORD.
+
+    Its Python code imports mlx_vlm, which the mlx-vglim distribution provides.
+    Without this, the resolver also installs the upstream distribution, and
+    the two wheels overwrite the same Python package.
+    """
+    import base64
+    import csv
+    import hashlib
+    import io
+    import zipfile
+
+    if _wheel_pkg_name(wheel) != "mlx-embeddings" or wheel.resolve().parent != WHEELS_DIR.resolve():
+        raise ValueError(f"Unexpected mlx-embeddings wheel path: {wheel}")
+    temporary = wheel.with_suffix(".vglim-tmp")
+    with zipfile.ZipFile(wheel) as source:
+        names = source.namelist()
+        metadata, = (name for name in names if name.endswith(".dist-info/METADATA"))
+        record, = (name for name in names if name.endswith(".dist-info/RECORD"))
+        if any(name.endswith(("/RECORD.jws", "/RECORD.p7s")) for name in names):
+            raise ValueError("Refusing to rewrite a signed wheel")
+        payload, count = re.subn(
+            rb"^Requires-Dist: mlx-vlm[^\r\n]*",
+            b"Requires-Dist: mlx-vglim>=0.8.1.post1",
+            source.read(metadata), flags=re.MULTILINE,
+        )
+        if count != 1:
+            raise ValueError("Expected exactly one upstream mlx-vlm metadata requirement")
+        digest = base64.urlsafe_b64encode(hashlib.sha256(payload).digest()).rstrip(b"=").decode("ascii")
+        rows = list(csv.reader(io.StringIO(source.read(record).decode("utf-8"))))
+        matching, = (row for row in rows if row[0] == metadata)
+        matching[1:] = ["sha256=" + digest, str(len(payload))]
+        output = io.StringIO(newline="")
+        csv.writer(output, lineterminator="\n").writerows(rows)
+        replacements = {metadata: payload, record: output.getvalue().encode("utf-8")}
+        with zipfile.ZipFile(temporary, "x") as destination:
+            for member in source.infolist():
+                destination.writestr(member, replacements.get(member.filename, source.read(member)))
+    temporary.replace(wheel)
+    print("    Redirected mlx-embeddings dependency to mlx-vglim (metadata only)")
+
+
 def build_local_wheels(source_toml: Path | None = None):
     """Pre-build wheels for git-pinned packages.
 
@@ -309,6 +352,11 @@ def build_local_wheels(source_toml: Path | None = None):
             "--no-deps",
             "-w", str(WHEELS_DIR),
         ])
+
+    embeddings_wheels = list(WHEELS_DIR.glob("mlx_embeddings-*.whl"))
+    if len(embeddings_wheels) != 1:
+        raise ValueError("Expected one pinned mlx-embeddings wheel")
+    _redirect_embeddings_vlm_requirement(embeddings_wheels[0])
 
     # Build version mapping from git-pinned wheels only
     # (used for rewriting venvstacks.toml git URLs to local file:// paths)
@@ -409,7 +457,7 @@ def _write_engine_commits(omlx_pkg_dir: Path):
 
     repo_urls = {
         "mlx-lm": "https://github.com/ml-explore/mlx-lm",
-        "mlx-vlm": "https://github.com/Neywa-Labs/mlx-vlm",
+        "mlx-vglim": "https://github.com/oriyu90/mlx-vglim",
         "mlx-embeddings": "https://github.com/Blaizzy/mlx-embeddings",
         "mlx-audio": "https://github.com/Neywa-Labs/mlx-audio",
     }
@@ -957,24 +1005,10 @@ def _install_spacy_model(export_dir: Path):
         whl_path.unlink(missing_ok=True)
 
 
-# Packages to strip from the app bundle. These are transitive dependencies
-# pulled in by modelscope (datasets→pyarrow/pandas) but are NOT needed for
-# inference at runtime. torch/sympy kept as safety net in case any future
-# dependency pulls them in transitively. OpenCV (from mlx-vlm) stays because
-# video input decodes frames with cv2.
-_STRIP_PACKAGES = [
-    "torch",
-    "sympy",           # torch dep (safety net)
-    "pyarrow",         # datasets dep
-    "pandas",          # datasets dep
-    "datasets",        # modelscope dep, not used at inference
-    # dist-info dirs (matched by prefix)
-]
-
-# Prefixes for dist-info directories to remove alongside the packages above.
-_STRIP_DIST_PREFIXES = [
-    "torch-", "sympy-", "pyarrow-", "pandas-", "datasets-",
-]
+# Keep mlx-vglim's declared datasets dependency and its supporting packages.
+# Preserve upstream's torch-free runtime and strip torch/sympy if introduced.
+_STRIP_PACKAGES = ["torch", "sympy"]
+_STRIP_DIST_PREFIXES = ["torch-", "sympy-"]
 
 _JIEBA_DIRS_UNUSED_BY_MISAKI = [
     "jieba/analyse",

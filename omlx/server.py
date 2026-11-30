@@ -625,7 +625,7 @@ async def lifespan(app: FastAPI):
             cluster_base = (
                 Path(_server_state.global_settings.base_path)
                 if _server_state.global_settings is not None
-                else Path.home() / ".omlx"
+                else Path.home() / ".omlx-vglim"
             )
             discovery_service = DiscoveryService(
                 get_node_identity(),
@@ -2604,7 +2604,7 @@ def init_server(
 
     # Initialize model settings manager
     base_path = (
-        Path(global_settings.base_path) if global_settings else Path.home() / ".omlx"
+        Path(global_settings.base_path) if global_settings else Path.home() / ".omlx-vglim"
     )
     _server_state.settings_manager = ModelSettingsManager(base_path)
     _server_state.gpu_power_limiter = gpu_power.GpuPowerLimiter(base_path)

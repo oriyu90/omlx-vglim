@@ -46,11 +46,11 @@ SETTINGS_VERSION = "1.0"
 GRACEFUL_SHUTDOWN_TIMEOUT_S = 5
 
 # Default base path
-DEFAULT_BASE_PATH = Path.home() / ".omlx"
+DEFAULT_BASE_PATH = Path.home() / ".omlx-vglim"
 
-# One-line bootstrap file the macOS app writes when the user moves their data root
+# Keep the fork's bootstrap file distinct from the official app.
 BASE_PATH_BOOTSTRAP_FILE = (
-    Path.home() / "Library" / "Application Support" / "oMLX" / "base-path"
+    Path.home() / "Library" / "Application Support" / "oMLX VGLIM" / "base-path"
 )
 
 
@@ -62,7 +62,7 @@ def resolve_default_base_path() -> Path:
     ``~/.omlx``. This matches AppConfig.currentBasePath() in the Swift app
     so the CLI and GUI agree on where settings.json lives.
     """
-    env_value = os.environ.get("OMLX_BASE_PATH")
+    env_value = os.environ.get("OMLX_VGLIM_BASE_PATH")
     if env_value:
         return Path(env_value).expanduser().resolve()
 

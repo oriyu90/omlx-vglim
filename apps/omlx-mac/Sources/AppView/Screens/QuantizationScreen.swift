@@ -1530,8 +1530,8 @@ enum Keychain {
         let service: String
         let account: String
 
-        static let huggingFaceToken = Item(service: "app.omlx.hf-upload", account: "huggingface-token")
-        static let askAIRemoteKey = Item(service: "app.omlx.ask-ai-remote", account: "api-key")
+        static let huggingFaceToken = Item(service: "dev.studiorizi.omlx-vglim.hf-upload", account: "huggingface-token")
+        static let askAIRemoteKey = Item(service: "dev.studiorizi.omlx-vglim.ask-ai-remote", account: "api-key")
     }
 
     /// Returns the stored token or `nil` if no item exists / the read fails.

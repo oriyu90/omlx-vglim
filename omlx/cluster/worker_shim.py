@@ -30,9 +30,9 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 #: The exact candidate ``discover_remote_python_executable`` looks for.
-CLUSTER_PYTHON_SHIM = "~/.omlx/bin/omlx-cluster-python"
+CLUSTER_PYTHON_SHIM = "~/.omlx-vglim/bin/omlx-cluster-python"
 
-_SHIM_DIRECTORY = (".omlx", "bin")
+_SHIM_DIRECTORY = (".omlx-vglim", "bin")
 _SHIM_NAME = "omlx-cluster-python"
 _SHIM_MODE = 0o755
 

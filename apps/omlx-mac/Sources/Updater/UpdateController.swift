@@ -72,6 +72,9 @@ struct AvailableUpdate: Equatable, Identifiable, Sendable {
 @Observable
 final class UpdateController {
     static let stateDidChangeNotification = Notification.Name("OMLXUpdateControllerStateDidChange")
+    // Never install upstream Developer ID bundles over this ad-hoc fork.
+    private static let managedUpdatesEnabled = false
+    private static let manualUpdateMessage = "Managed updates are disabled in oMLX VGLIM. Download updates from github.com/oriyu90/omlx-vglim/releases."
 
     enum CheckState: Equatable, Sendable {
         case idle(lastChecked: Date?)
@@ -102,7 +105,7 @@ final class UpdateController {
         didSet {
             guard !suspendPersist else { return }
             persist()
-            if autoCheck {
+            if autoCheck && Self.managedUpdatesEnabled {
                 backgroundCheck()
                 scheduleBackgroundChecker()
             } else {
@@ -165,9 +168,9 @@ final class UpdateController {
             channel: .stable, autoCheck: true, autoNotify: false, backgroundDownload: true
         )
         self.channel = prefs.channel
-        self.autoCheck = prefs.autoCheck
-        self.autoNotify = prefs.autoNotify
-        self.backgroundDownload = prefs.backgroundDownload
+        self.autoCheck = Self.managedUpdatesEnabled && prefs.autoCheck
+        self.autoNotify = Self.managedUpdatesEnabled && prefs.autoNotify
+        self.backgroundDownload = Self.managedUpdatesEnabled && prefs.backgroundDownload
         self.deferredPromptVersion = prefs.deferredPromptVersion
         self.suspendPersist = false
     }
@@ -176,6 +179,7 @@ final class UpdateController {
     /// staged bundle from a prior session and (when enabled) kick off a
     /// background check.
     func bootstrap() {
+        guard Self.managedUpdatesEnabled else { return }
         // Only a check surfaces a staged bundle, so keep one only when checks run.
         AppUpdater.cleanupStaged(currentVersion: currentVersion, keepPending: autoCheck)
         if autoCheck {
@@ -194,6 +198,10 @@ final class UpdateController {
 
     /// User-initiated check.
     func checkForUpdates() {
+        guard Self.managedUpdatesEnabled else {
+            lastError = Self.manualUpdateMessage
+            return
+        }
         checkTask?.cancel()
         // The check can pick another release, e.g. after a channel change.
         cancelDownload()

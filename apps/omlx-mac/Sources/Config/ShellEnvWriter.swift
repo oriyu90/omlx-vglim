@@ -7,7 +7,7 @@
 import Foundation
 
 enum ShellEnvWriter {
-    static let variableName = "OMLX_BASE_PATH"
+    static let variableName = "OMLX_VGLIM_BASE_PATH"
     nonisolated(unsafe) static var homeOverrideForTests: URL?
     nonisolated(unsafe) static var shellOverrideForTests: String?
     nonisolated(unsafe) static var publicBinDirsOverrideForTests: [URL]?

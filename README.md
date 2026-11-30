@@ -1,3 +1,14 @@
+# oMLX VGLIM
+
+Unofficial [oMLX](https://github.com/jundot/omlx/tree/v0.8.4) fork for Apple Silicon, bundling [mlx-vglim](https://github.com/oriyu90/mlx-vglim) instead of mlx-vlm. It adds text and still-image support for [Ling-3.2-Air-MLX-oQ3e](https://huggingface.co/studio-rizi/Ling-3.2-Air-MLX-oQ3e). Fork maintainer: Yuki_Orita.
+
+- **App:** [GitHub Releases](https://github.com/oriyu90/omlx-vglim/releases). Check the DMG SHA-256 before opening it. The app is **ad-hoc signed and not Apple-notarized**. If macOS blocks the first launch, review the signature and source before deciding whether to allow it under Privacy & Security. No system security changes are required.
+- **Setup:** Copy `oMLX VGLIM.app` to Applications, open it, and select a model directory containing the separately downloaded checkpoint. The default endpoint is `http://127.0.0.1:11384`; this fork keeps its own settings and does not update itself from upstream.
+- **Scope:** The Ling integration covers text and still images, not video or speculative MTP. The model weights are about 57.6 GB and are not in the DMG; RAM use also depends on the prompt and images.
+- **Build:** See [VGLIM release maintenance](docs/vglim-release.md). The fork retains oMLX's [Apache-2.0 license](LICENSE) and upstream attribution.
+
+The following is the upstream oMLX documentation. Its oMLX installation commands and official release links do not install this fork.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-rounded-dark.svg" width="140">

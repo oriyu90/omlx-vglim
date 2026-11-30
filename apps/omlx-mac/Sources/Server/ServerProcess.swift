@@ -209,9 +209,9 @@ final class ServerProcess: @unchecked Sendable {
         // Web settings may have changed since the previous child was launched.
         let saved = try AppConfig.readSettings(basePath: basePath.path)
         let env = ProcessInfo.processInfo.environment
-        let nextHost = env["OMLX_HOST"].flatMap { $0.isEmpty ? nil : $0 }
+        let nextHost = env["OMLX_VGLIM_HOST"].flatMap { $0.isEmpty ? nil : $0 }
             ?? saved.bindAddress ?? bindAddress
-        let nextPort = env["OMLX_PORT"].flatMap(Int.init) ?? saved.port ?? port
+        let nextPort = env["OMLX_VGLIM_PORT"].flatMap(Int.init) ?? saved.port ?? port
         guard (1...65535).contains(nextPort) else {
             throw StartError.invalidPort
         }
@@ -626,8 +626,7 @@ final class ServerProcess: @unchecked Sendable {
     }
 
     static func defaultBasePath() -> URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".omlx", isDirectory: true)
+        URL(fileURLWithPath: AppConfig.defaultBasePath(), isDirectory: true)
     }
 
     static func defaultLogURL() -> URL {
