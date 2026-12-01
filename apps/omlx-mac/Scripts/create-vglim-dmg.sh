@@ -22,7 +22,25 @@ plist="$app/Contents/Info.plist"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = dev.studiorizi.omlx-vglim ]
 codesign --verify --deep --strict "$app"
 codesign -dv "$app" 2>&1 | grep -q '^Signature=adhoc$'
-/usr/bin/ditto "$app" "$stage/oMLX VGLIM.app"
+published_app="$stage/oMLX VGLIM.app"
+/usr/bin/ditto "$app" "$published_app"
+# The bundled MLX build may require a newer macOS than the Swift shell.
+mlx="$published_app/Contents/Resources/Python/framework-mlx-base/lib/python3.11/site-packages/mlx/lib/libmlx.dylib"
+mlx_min="$(xcrun vtool -show-build "$mlx" | awk '$1=="minos" {print $2; exit}')"
+app_min="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$plist")"
+min_os="$(python3 - "$app_min" "$mlx_min" <<'PY'
+import re,sys
+versions=sys.argv[1:]
+assert all(re.fullmatch(r'\d+(?:\.\d+)+',v) for v in versions)
+print(max(versions,key=lambda v:tuple(map(int,v.split('.')))))
+PY
+)"
+if [ "$min_os" != "$app_min" ]; then
+    /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $min_os" "$published_app/Contents/Info.plist"
+    codesign --force --sign - "$published_app"
+fi
+codesign --verify --deep --strict "$published_app"
+printf 'Packaged minimum macOS version: %s\n' "$min_os"
 /bin/ln -s /Applications "$stage/Applications"
 /usr/bin/hdiutil create -volname 'oMLX VGLIM' -srcfolder "$stage" -format UDZO -ov "$output"
 /usr/bin/hdiutil verify "$output"
